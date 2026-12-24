@@ -1,7 +1,8 @@
+import os
+
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
-import json
-import os
+
 app = FastAPI()
 
 @app.get("/")
@@ -11,7 +12,9 @@ def home():
 users = {}
 user_id_counter =  0
 
-
+class UpdateUser(BaseModel):
+    username:  None
+    password:  None
 class User(BaseModel):
     username: str
     password: str
@@ -43,13 +46,37 @@ def sign_up(user: User):
     }
 
 @app.post("/login")
-def log_in():
-    return {"message": "User lagged in"}
+def log_in(user:User):
+        for existing_user in users.values():
+            if user.username ==users['username'] and user.password == users['password']:
+                return{'message':'logged in successfully','user':user.username}
+            else:
+                raise HTTPException(
+                    status_code=401,
+                    detail='wrong username or password'
+                )
+ 
 
 
 @app.put("/users/{user_id}")
-def update_user (user_id):
-    return {"message": "User updated"}
+def update_user (user_id:int , user: UpdateUser):
+    
+        if user_id not in users:
+            raise HTTPException(
+                status_code=404,
+                detail='no user found'
+            )
+        if user.username is not None:
+            users[user_id]['username'] = user.username
+        if user.password is not None:
+            users[user_id]['password'] = user.password
+        return {
+        "message": "User updated successfully",
+        "user": {
+            "id": user_id,
+            "username": users[user_id]["username"]
+        }
+    }
 
 
 @app.get("/signin")
