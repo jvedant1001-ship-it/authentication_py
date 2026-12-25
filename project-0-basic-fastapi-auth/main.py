@@ -47,7 +47,7 @@ def sign_up(user: User):
 @app.post("/login")
 def log_in(user:User):
         for existing_user in users.values():
-            if user.username ==existing_user['username'] and existing_user.password == users['password']:
+            if user.username ==existing_user['username'] and user.password == existing_user['password']:
                 return{'message':'logged in successfully','user':user.username}
         raise HTTPException(
                     status_code=401,
