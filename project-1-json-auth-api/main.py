@@ -1,12 +1,16 @@
 import json
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 from storage import get_username, load_users, save_users
 
 app =FastAPI()
 
-class UpdateUser(BaseModel):
+class user(BaseModel):
+    username: str
+    password: str
+
+class updateuser(BaseModel):
     username: str | None = None
     password: str | None = None
 
@@ -18,7 +22,33 @@ def home():
 
 @app.post("/signup")
 def signup():
-    pass
+    if get_username(user.username):
+         raise HTTPException(
+        status_code=400,
+        detail="Username already taken"
+    )
+
+    users = load_users()
+
+    users['users'].append(
+        {
+            'username':user.username,
+            'password':user.password
+        }
+    )
+    
+    save_users(users)
+
+    return {
+        "message": "Signup successful"
+    }
+
+
+
+        
+
+
+    
 
 @app.post("/login")
 def login():
