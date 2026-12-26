@@ -1,8 +1,7 @@
-import json
 
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
-from storage import get_username, load_users, save_users , get_next_id
+from storage import get_next_id, get_username, load_users, save_users
 
 app =FastAPI()
 
@@ -84,16 +83,69 @@ def get_user(user_id: int):
         if existing_user['id'] == user_id:
             return{
                 'id':existing_user['id'],
-                'user':User.username
+                'user':existing_user['username']
             }
 
     
-
 @app.put("/users/{user_id}")
-def update_user(user_id: int, User: UpdateUser):
-    pass
+def update_user(user_id: int, user: UpdateUser):
 
+    users = load_users()
+
+    for existing_user in users['users']:
+
+        if user_id == existing_user['id']:
+
+            if user.username is not None:
+                if (
+                    user.username != existing_user['username']
+                    and get_username(user.username)
+                ):
+                    raise HTTPException(
+                        status_code=400,
+                        detail="Username already taken"
+                    )
+
+                existing_user['username'] = user.username
+
+            if user.password is not None:
+                existing_user['password'] = user.password
+
+            save_users(users)
+
+            return {
+                "message": "User updated successfully",
+                "user": {
+                    "id": existing_user['id'],
+                    "username": existing_user['username']
+                }
+            }
+
+    raise HTTPException(
+        status_code=404,
+        detail="User not found"
+    )
+       
 
 @app.delete("/users/{user_id}")
-def delete_user(user_id: int):
-    pass
+def delete_user(user_id: int,user:User):
+    users = load_users()
+    for existing_user in users['users']:
+        if existing_user['id'] == user_id:
+            if (user.username != existing_user['username'] or 
+                user.password != existing_user['password']):
+                raise HTTPException(
+                    status_code = 401,
+                    detail = " username and password doesn't match"
+                )
+            users['users'].remove(existing_user)
+           
+            save_users(users)
+
+            return{
+                'msg':'user delted succedfully'
+            }
+raise HTTPException(
+            status_code = 404,
+            detail = ' user id not found'
+        )
