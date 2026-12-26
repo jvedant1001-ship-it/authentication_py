@@ -2,15 +2,16 @@ import json
 
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
-from storage import get_username, load_users, save_users
+from storage import get_username, load_users, save_users , get_next_id
 
 app =FastAPI()
 
-class user(BaseModel):
+class User(BaseModel):
+    
     username: str
     password: str
 
-class updateuser(BaseModel):
+class UpdateUser(BaseModel):
     username: str | None = None
     password: str | None = None
 
@@ -21,7 +22,7 @@ def home():
 }
 
 @app.post("/signup")
-def signup():
+def signup(user : User):
     if get_username(user.username):
          raise HTTPException(
         status_code=400,
@@ -30,23 +31,25 @@ def signup():
 
     users = load_users()
 
-    users['users'].append(
-        {
-            'username':user.username,
-            'password':user.password
-        }
-    )
+    new_user = {
+        "id": get_next_id(),
+        "username": user.username,
+        "password": user.password
+    }
+
+    users['users'].append(new_user)
     
     save_users(users)
 
     return {
-        "message": "Signup successful"
+        "message": "Signup successful",
+        'id':new_user['id']
     }
 
 
 
 @app.post("/login")
-def login(user:user):
+def login(user:User):
     users = load_users()
     for existing_user in users['users']:
         if user.username == existing_user['username'] and user.password == existing_user['password']:
@@ -61,14 +64,33 @@ def login(user:user):
 
 @app.get("/users")
 def get_users():
-    pass
+    users = load_users()
+    result = []
+    for existing_user in users['users']:
+        result.append(
+            {
+                'id': existing_user['id'] ,
+                'username':existing_user['username']
+            }
+        )
+    return result
+
+
 
 @app.get("/users/{user_id}")
 def get_user(user_id: int):
-    pass
+    users = load_users()
+    for existing_user in users['users']:
+        if existing_user['id'] == user_id:
+            return{
+                'id':existing_user['id'],
+                'user':User.username
+            }
+
+    
 
 @app.put("/users/{user_id}")
-def update_user(user_id: int, user: updateuser):
+def update_user(user_id: int, User: UpdateUser):
     pass
 
 
