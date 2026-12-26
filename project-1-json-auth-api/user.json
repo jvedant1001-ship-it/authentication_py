@@ -1,3 +1,9 @@
 {
-    "users": []
+    "users": [
+        {
+            "id": 1,
+            "username": "vedant",
+            "password": "1001"
+        }
+    ]
 }

@@ -145,7 +145,7 @@ def delete_user(user_id: int,user:User):
             return{
                 'msg':'user delted succedfully'
             }
-raise HTTPException(
+    raise HTTPException(
             status_code = 404,
             detail = ' user id not found'
         )
