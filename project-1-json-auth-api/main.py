@@ -45,14 +45,19 @@ def signup():
 
 
 
-        
-
-
-    
-
 @app.post("/login")
-def login():
-    pass
+def login(user:user):
+    users = load_users()
+    for existing_user in users['users']:
+        if user.username == existing_user['username'] and user.password == existing_user['password']:
+            return {'msg':'succesfully login'}
+    raise HTTPException(
+            status_code=401,
+            detail='username and password does not match'
+        )
+
+
+
 
 @app.get("/users")
 def get_users():
@@ -63,7 +68,7 @@ def get_user(user_id: int):
     pass
 
 @app.put("/users/{user_id}")
-def update_user(user_id: int, user: UpdateUser):
+def update_user(user_id: int, user: updateuser):
     pass
 
 

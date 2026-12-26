@@ -20,16 +20,27 @@ def save_users(users):
     
 def get_username(username):
     try:
-        with open('user.json' , 'r') as f:
-            users = json.load(f)
-            for existing_user in users['user']:
+        users = load_users()
+        for existing_user in users['users']:
                 if existing_user['username']  == username:
-                    print('name taken')
                     return True
                 
-            return False
+        return False
 
         
     except(FileNotFoundError):
         print('file not found')
-        return False     
+        return False 
+        
+def get_next_id():
+    users = load_users()
+
+    if not users['users']:
+        return 1
+
+    user_ids = []
+
+    for user in users['users']:
+        user_ids.append(user['id'])
+
+    return max(user_ids) + 1
