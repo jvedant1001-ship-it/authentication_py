@@ -3,7 +3,22 @@
         {
             "id": 1,
             "username": "vedant",
-            "password": "1001"
+            "password": "101"
+        },
+        {
+            "id": 2,
+            "username": "user2",
+            "password": "111"
+        },
+        {
+            "id": 3,
+            "username": "user3",
+            "password": "000"
+        },
+        {
+            "id": 4,
+            "username": "user4",
+            "password": "1100"
         }
     ]
 }
