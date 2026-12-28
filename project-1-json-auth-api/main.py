@@ -14,6 +14,10 @@ class UpdateUser(BaseModel):
     username: str | None = None
     password: str | None = None
 
+class AuthUser(BaseModel):
+    username: str
+    password: str
+
 @app.get('/')
 def home():
     return{
@@ -88,13 +92,21 @@ def get_user(user_id: int):
 
     
 @app.put("/users/{user_id}")
-def update_user(user_id: int, user: UpdateUser):
+def update_user(user_id: int, auth: AuthUser, user: UpdateUser):
 
     users = load_users()
 
     for existing_user in users['users']:
 
         if user_id == existing_user['id']:
+            
+            if (auth.username != existing_user['username'] or
+                auth.password != existing_user['password']):
+
+                raise HTTPException(
+                    status_code=401,
+                    detail="Authentication failed"
+                )
 
             if user.username is not None:
                 if (
