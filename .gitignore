@@ -16,5 +16,9 @@ __pycache__/
 .DS_Store
 Thumbs.db
 
-
+#project 1 user data
 user.json
+
+# Database files
+*.db
+*.sqlite3
