@@ -1,0 +1,46 @@
+from typing import Annotated
+
+import models
+from auth import hash_password
+from database import SessionLocal, engine
+from fastapi import Depends, FastAPI, HTTPException
+from schema import UserCreate, UserResponse, UserUpdate
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+app = FastAPI()
+
+models.Base.metadata.create_all(bind = engine)
+
+
+
+def get_db():
+    db = SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()
+DbSession = Annotated[Session, Depends(get_db)]
+
+    
+
+@app.get('/')
+def home():
+    return{'msg': 'welcome user'}
+
+@app.post('/sign_up',response_model=UserResponse,status_code=201)
+def signup(user:UserCreate,db: DbSession):
+    existing = db.scalar(select(models.User).where(models.User.username == user.username))
+    if existing:
+        raise HTTPException(
+            status_code=409,
+            detail="username already used"
+        )
+    new_user = models.User(
+        username =user.username,
+        hashed_password = hash_password(user.password)
+    )
+    db.add(new_user)
+    db.commit()
+    db.refresh(new_user)
+    return new_user
