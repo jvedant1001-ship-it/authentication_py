@@ -1,7 +1,7 @@
 from typing import Annotated
 
 import models
-from auth import hash_password
+from auth import hash_password , verify_password
 from database import SessionLocal, engine
 from fastapi import Depends, FastAPI, HTTPException
 from schema import UserCreate, UserResponse, UserUpdate
@@ -12,8 +12,6 @@ app = FastAPI()
 
 models.Base.metadata.create_all(bind = engine)
 
-
-
 def get_db():
     db = SessionLocal()
     try:
@@ -22,7 +20,6 @@ def get_db():
         db.close()
 DbSession = Annotated[Session, Depends(get_db)]
 
-    
 
 @app.get('/')
 def home():
@@ -44,3 +41,14 @@ def signup(user:UserCreate,db: DbSession):
     db.commit()
     db.refresh(new_user)
     return new_user
+
+@app.post('/login')
+def login(user:UserCreate, db:DbSession):
+    existing = db.scalar(select(models.User).where(models.User.username == user.username))
+    if not existing or not verify_password(user.password , existing.hashed_password):
+        raise HTTPException(
+                        status_code=401,
+                        detail='incorrect username or password'
+                    )
+    return {"msg":'you are logged in !!'}
+        
