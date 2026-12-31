@@ -17,6 +17,7 @@ def get_db():
         yield db
     finally:
         db.close()
+
 DbSession = Annotated[Session, Depends(get_db)]
 
 
@@ -51,33 +52,55 @@ def login(user:UserCreate, db:DbSession):
                     )
     return {"msg":'you are logged in !!'}
 
-@app.get('/users')
-def all_users(user:UserResponse, db:DbSession):
+@app.get('/users', response_model=list[UserResponse])
+def all_users(db:DbSession):
     every_users = db.scalars(select(models.User)).all()
-    return [every_users]
+    return every_users
 
-@app.get('/users/user_id')
-def get_user(user:UserResponse,db:DbSession):
-    existing = db.scalar(select(models.User).where(models.User.id == user.id))
-    if existing:
-        return{
-            'id':models.User.id,
-            'username':existing.username
-               } 
+@app.get('/users/{user_id}', response_model=UserResponse)
+def get_user(user_id: int,db:DbSession):
+    existing = db.scalar(select(models.User).where(models.User.id == user_id))
+    if not existing:
+        raise HTTPException(
+            status_code=404,
+            detail='User not found'
+        )
+    return existing    
 
-@app.put('/userupdate/user_id')
-def update_user(user:UserCreate , db:DbSession):
+@app.patch('/userupdate/{user_id}', response_model=UserResponse)
+def update_user(user_id: int, user: UserUpdate, db: DbSession):
+
+    existing = db.scalar(
+        select(models.User).where(
+            models.User.id == user_id
+        )
+    )
+
+    if not existing:
+        raise HTTPException(
+            status_code=404,
+            detail='User not found'
+        )
+
+    if user.username is not None:
+        existing.username = user.username
+
+    if user.password is not None:
+        existing.hashed_password = hash_password(user.password)
+
+    db.commit()
+    db.refresh(existing)
+
+    return existing
+
+@app.delete('/user')
+def delete_user(user:UserCreate , db:DbSession):
     existing = db.scalar(select(models.User).where(models.User.username == user.username))
     if not existing or not verify_password(user.password , existing.hashed_password):
-        raise HTTPException(
-                                status_code=401,
-                                detail='incorrect username or password'
-                            )
-    update_user = models.User(
-        username = user.username,
-        hash_password = user.password
-    )
-    db.add(update_user)
+            raise HTTPException(
+                                    status_code=401,
+                                    detail='incorrect username or password'
+                                )
+    db.delete(existing)
     db.commit()
-    db.refresh(update_user)
-
+    return {"message": "User deleted successfully"}
