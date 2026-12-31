@@ -1,5 +1,4 @@
 from typing import Annotated
-
 import models
 from auth import hash_password , verify_password
 from database import SessionLocal, engine
@@ -51,4 +50,18 @@ def login(user:UserCreate, db:DbSession):
                         detail='incorrect username or password'
                     )
     return {"msg":'you are logged in !!'}
-        
+
+@app.get('/users')
+def all_users(user:UserResponse, db:DbSession):
+    every_users = db.scalars(select(models.User)).all()
+    return [every_users]
+
+@app.get('/users/user_id')
+def get_user(user:UserResponse,db:DbSession):
+    existing = db.scalar(select(models.User).where(models.User.id == user.id))
+    if existing:
+        return{
+            'id':models.User.id,
+            'username':existing.username
+               } 
+
