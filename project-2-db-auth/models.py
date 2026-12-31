@@ -1,5 +1,6 @@
 from database import Base
 from sqlalchemy import Column, Integer, String
+from sqlalchemy.orm import Mapped, mapped_column
 
 
 class User(Base):
@@ -15,7 +16,4 @@ class User(Base):
         unique=True,
         nullable=False
         )
-    hashed_password = Column(
-        String(255),
-        nullable=False
-        )
+    hashed_password: Mapped[str] = mapped_column(String(255), nullable=False)
