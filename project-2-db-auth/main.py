@@ -65,3 +65,19 @@ def get_user(user:UserResponse,db:DbSession):
             'username':existing.username
                } 
 
+@app.put('/userupdate/user_id')
+def update_user(user:UserCreate , db:DbSession):
+    existing = db.scalar(select(models.User).where(models.User.username == user.username))
+    if not existing or not verify_password(user.password , existing.hashed_password):
+        raise HTTPException(
+                                status_code=401,
+                                detail='incorrect username or password'
+                            )
+    update_user = models.User(
+        username = user.username,
+        hash_password = user.password
+    )
+    db.add(update_user)
+    db.commit()
+    db.refresh(update_user)
+
