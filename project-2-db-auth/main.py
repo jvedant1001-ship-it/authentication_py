@@ -66,32 +66,35 @@ def get_user(user_id: int,db:DbSession):
             status_code=404,
             detail='User not found'
         )
-    return existing    
+    return existing  
 
-@app.patch('/userupdate/{user_id}', response_model=UserResponse)
-def update_user(user_id: int, user: UserUpdate, db: DbSession):
 
-    existing = db.scalar(
-        select(models.User).where(
-            models.User.id == user_id
-        )
-    )
-
+@app.patch('/users/{user_id}', response_model=UserResponse)
+def update_user(user_id: int, auth: UserCreate, changes: UserUpdate, db: DbSession):
+    existing = db.get(models.User, user_id)
     if not existing:
-        raise HTTPException(
-            status_code=404,
-            detail='User not found'
+        raise HTTPException(status_code=404, detail='User not found')
+
+    if auth.username != existing.username or not verify_password(auth.password, existing.hashed_password):
+        raise HTTPException(status_code=401, detail='incorrect username or password')
+
+    if changes.username is not None:
+        # is the new name used by someone else?
+        taken = db.scalar(
+            select(models.User).where(
+                models.User.username == changes.username,
+                models.User.id != user_id
+            )
         )
+        if taken:
+            raise HTTPException(status_code=409, detail='username already used')
+        existing.username = changes.username
 
-    if user.username is not None:
-        existing.username = user.username
-
-    if user.password is not None:
-        existing.hashed_password = hash_password(user.password)
+    if changes.password is not None:
+        existing.hashed_password = hash_password(changes.password)
 
     db.commit()
     db.refresh(existing)
-
     return existing
 
 @app.delete('/user')
