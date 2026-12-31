@@ -1,6 +1,7 @@
 from typing import Annotated
+
 import models
-from auth import hash_password , verify_password
+from auth import hash_password, verify_password
 from database import SessionLocal, engine
 from fastapi import Depends, FastAPI, HTTPException
 from schema import UserCreate, UserResponse, UserUpdate
