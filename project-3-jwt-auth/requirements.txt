@@ -1,7 +1,9 @@
-fastapi 
+fastapi
 uvicorn
 sqlalchemy
-pwdlib[argon2] 
+pwdlib[argon2]
 pyjwt
 python-multipart
 python-dotenv
+pytest
+httpx

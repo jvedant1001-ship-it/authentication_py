@@ -4,7 +4,7 @@ from sqlalchemy import Column, Integer, String
 
 class User ( Base ):
     __table__ = 'users'
-    __table_args__ = {
+    __table_args__ = {  # noqa: RUF012
         "sqlite_autoincrement": True
     }
     id = Column(
