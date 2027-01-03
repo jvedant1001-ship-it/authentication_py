@@ -41,7 +41,18 @@ def signup(user:UserCreate, db : DbSession):
     db.commit()
     db.refresh(new_user)
 
-    
+@app.post('/login')
+def login(user:UserCreate,db : DbSession):
+    existing = db.scalar(models.User.where(models.User.username == user.username))
+    if not existing or not verifypassword(user.password, existing.hashed_password):
+        raise HTTPException(
+            status_code=401,
+            detail= ' username or password is invalid'
+        )
+    return{
+        'msg' : 'you are logged in !!'
+    }
+
 
 
 
