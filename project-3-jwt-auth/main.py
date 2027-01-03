@@ -1,13 +1,15 @@
-from fastapi import FastAPI ,HTTPException , Depends
+from fastapi import FastAPI ,HTTPException , Depends ,status
+from fastapi.security import OAuth2PasswordRequestForm
 import models
 from sqlalchemy import select
 from sqlalchemy.orm import Session 
 from database import engine , SessionLocal , get_db , Base
 from schema import UserCreate , UserResponse ,UserUpdate ,Token 
-from dependencies import get_current_user
-from config import Settings
+from dependencies import get_current_user ,oauth2_scheme , OAuth2PasswordBearer 
+from config import settings
 from auth import hashed_password , verifypassword , create_access_token
 from typing import Annotated
+from datetime import time,timedelta
 
 app = FastAPI(
         title="JWT Authentication API",
@@ -31,7 +33,7 @@ def signup(user:UserCreate, db : DbSession):
     if existing:
         raise HTTPException(
             status_code=401,
-            detail='no username found'
+            detail=' username already exists'
         )
     new_user = models.User(
         username = user.username,
@@ -40,18 +42,51 @@ def signup(user:UserCreate, db : DbSession):
     db.add(new_user)
     db.commit()
     db.refresh(new_user)
+    return new_user
 
-@app.post('/login')
-def login(user:UserCreate,db : DbSession):
-    existing = db.scalar(models.User.where(models.User.username == user.username))
-    if not existing or not verifypassword(user.password, existing.hashed_password):
-        raise HTTPException(
-            status_code=401,
-            detail= ' username or password is invalid'
+oauth2_form = Depends(OAuth2PasswordRequestForm)
+
+@app.post('/login',response_model=Token)
+def login(db : DbSession,form_data: OAuth2PasswordRequestForm = oauth2_form):
+        user = db.query(models.User).filter(
+            models.User.username == form_data.username
+        ).first()
+
+        if not user:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Incorrect username or password",
+                headers={
+                    "WWW-Authenticate": "Bearer"
+                }
+            )
+
+        if not verifypassword(
+            form_data.password,
+            user.password
+        ):
+
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Incorrect username or password",
+                headers={
+                    "WWW-Authenticate": "Bearer"
+                }
+            )
+
+        access_token_expires = timedelta(
+            minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES
         )
-    return{
-        'msg' : 'you are logged in !!'
-    }
+
+        access_token = create_access_token(
+            data={"sub": str(user.id)},
+            expire_delta=access_token_expires
+)
+
+        return {
+            "access_token": access_token,
+            "token_type": "bearer"
+        }
 
 @app.get('/users',response_model=[UserResponse])
 def get_all_users( db:DbSession):
