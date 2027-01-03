@@ -53,6 +53,12 @@ def login(user:UserCreate,db : DbSession):
         'msg' : 'you are logged in !!'
     }
 
+@app.get('/users',response_model=[UserResponse])
+def get_all_users( db:DbSession):
+    every_user = db.scalars(select(models.User)).all()
+    return every_user
+
+
 
 
 
