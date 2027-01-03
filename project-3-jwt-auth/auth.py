@@ -1,36 +1,37 @@
-from datetime import UTC, datetime, timedelta
+from datetime import  datetime, timedelta ,timezone
 
 import jwt
 from config import settings
 from pwdlib import PasswordHash
 
-hashed_password = PasswordHash.recommended()
+password_hash = PasswordHash.recommended()
 
-def hashpassword(password:str) -> str:
-    return hashed_password.hash(password)
+def hashpassword(password: str) -> str:
+    return password_hash.hash(password)
 
-def verifypassword(password:str,hashed_password: str) -> bool:
-    return verifypassword(password,hashed_password)
+def verifypassword(password: str, hashed_password: str) -> bool:
+    return password_hash.verify(password, hashed_password)
 
-def create_access_token(data : dict , expire_delta:timedelta |None = None):
+def create_access_token(
+    data: dict,
+    expire_delta: timedelta | None = None
+):
     to_encode = data.copy()
-    if expire_delta:
-        expire = datetime.now(UTC) + expire_delta
-    
-    else:
-            expire = datetime.now(UTC) + timedelta(
-                minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES
-            )
+
+    if expire_delta is None:
+        expire_delta = timedelta(minutes=30)
+
+    expire = datetime.now(timezone.utc) + expire_delta
 
     to_encode.update({
-            "exp": expire
-        })
+        "exp": expire
+    })
 
     encoded_jwt = jwt.encode(
-            to_encode,
-            settings.SECRET_KEY,
-            algorithm=settings.ALGORITHM
-        )
+        to_encode,
+        settings.SECRET_KEY,
+        algorithm=settings.ALGORITHM
+    )
 
     return encoded_jwt
 
