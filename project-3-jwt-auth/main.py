@@ -58,7 +58,12 @@ def get_all_users( db:DbSession):
     every_user = db.scalars(select(models.User)).all()
     return every_user
 
-
-
-
-
+@app.get('/user/{user_id}' , response_model=UserResponse)
+def get_user(db:DbSession ,user_id :int,user:UserResponse ):
+    existing = db.scalar(models.User.where(models.User.id == user_id))
+    if not existing:
+        raise HTTPException(
+            status_code=401,
+            detail='does not exists'
+        )
+    return existing
